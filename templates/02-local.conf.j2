@@ -14,11 +14,11 @@ SEC_DEFAULT_AUTHENTICATION_METHODS = IDTOKENS, PASSWORD, FS
 SEC_CLIENT_AUTHENTICATION_METHODS  = IDTOKENS, PASSWORD, FS
 {% endif %}
 
+{# trust_domain 이 주어지면 condor_host 가 여러 대여도 그것을 쓴다. 두 줄이 다 나오면 나중 줄(ansible_domain)이
+   이겨서 호스트마다 TRUST_DOMAIN 이 달라지고, 기존 IDTOKENS(iss=trust_domain)가 전부 거부된다. #}
 {% if trust_domain is defined and trust_domain != "" %}
 TRUST_DOMAIN = {{ trust_domain }}
-{% endif %}
-
-{% if condor_host is not string and condor_host|length >1 %}
+{% elif condor_host is not string and condor_host|length >1 %}
 TRUST_DOMAIN = {{ ansible_domain }}
 {% endif %}
 
@@ -45,15 +45,14 @@ MAX_HISTORY_ROTATIONS=10000
 {% endif %}
 
 {% if condor_host is not string and condor_host|length >1 and "COLLECTOR" in condor_daemon_list -%}
+{# condor_host 길이만큼(01-cluster.conf 의 CENTRAL_MANAGERn 과 같은 번호) 넣는다. 예전엔 1·2 번만 고정이라 3대째가 빠졌다. #}
 HAD_USE_SHARED_PORT = TRUE
-HAD_LIST = \
-$(CENTRAL_MANAGER1):$(SHARED_PORT_PORT), \
-$(CENTRAL_MANAGER2):$(SHARED_PORT_PORT)
+HAD_LIST = {% for host in condor_host %}$(CENTRAL_MANAGER{{ loop.index }}):$(SHARED_PORT_PORT){% if not loop.last %}, {% endif %}{% endfor %}
+
 
 REPLICATION_USE_SHARED_PORT = TRUE
-REPLICATION_LIST = \
-$(CENTRAL_MANAGER1):$(SHARED_PORT_PORT), \
-$(CENTRAL_MANAGER2):$(SHARED_PORT_PORT)
+REPLICATION_LIST = {% for host in condor_host %}$(CENTRAL_MANAGER{{ loop.index }}):$(SHARED_PORT_PORT){% if not loop.last %}, {% endif %}{% endfor %}
+
 
 # The recommended setting.
 HAD_USE_PRIMARY = TRUE
