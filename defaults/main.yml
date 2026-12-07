@@ -37,3 +37,21 @@ defrag_option:
   max_whole_machine: 20
   max_concurrent_draining: 10
 
+
+# --- 설정 파일 위치 (기본값 = 패키지 설치 경로, 예전 동작과 같음) ---
+condor_config_dir: /etc/condor/config.d
+condor_file_owner: condor
+condor_file_group: condor
+# 비밀 정보(POOL 비밀번호, daemon token)를 이 role 이 만들지 (condor 명령이 있는 호스트에서만 가능)
+condor_manage_secrets: true
+# 설정이 바뀌면 condor 재시작 (호스트에서 condor 를 돌리지 않으면 false)
+condor_restart_on_change: true
+
+# --- 값 ---
+condor_schedd_name: "{{ ansible_host }}"
+condor_soft_uid_domain: true
+# STARTD(실행 노드) 설정(slot, singularity/apptainer, cgroup) 을 넣을지. CE/CM 전용 호스트는 false
+condor_startd_config: true
+condor_schedd_allow_write: "*"
+condor_queue_super_users: "root condor condor_pool condor%"
+condor_allow_daemon_ids: "condor_pool@$(TRUST_DOMAIN) condor@$(TRUST_DOMAIN)"

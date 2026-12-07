@@ -13,3 +13,4 @@
     fi
   register: restart_condor
   changed_when: "'restarted' in restart_condor.stdout"
+  when: condor_restart_on_change | default(true)

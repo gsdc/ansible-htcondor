@@ -4,9 +4,9 @@ use security:get_htcondor_idtokens
 # is with IDTOKENS (all of whose holders we trust) and FS (the local users),
 # we can avoid writing things like *@$(HOSTNAME), which will fail if
 # UID_DOMAIN is set (and introduces more opportunities for DNS to fail).
-ALLOW_WRITE = $(ALLOW_WRITE) *
-SCHEDD_NAME = {{ ansible_host }}
-QUEUE_SUPER_USERS = root condor condor_pool condor%
+ALLOW_WRITE = $(ALLOW_WRITE) {{ condor_schedd_allow_write }}
+SCHEDD_NAME = {{ condor_schedd_name }}
+QUEUE_SUPER_USERS = {{ condor_queue_super_users }}
 {% endif %}
 
 {% if remove_anonymous %}
@@ -24,7 +24,7 @@ TRUST_DOMAIN = {{ ansible_domain }}
 
 
 ALLOW_ADMINISTRATOR = $(ALLOW_ADMINISTRATOR) condor_pool@$(TRUST_DOMAIN) condor@$(TRUST_DOMAIN)
-ALLOW_DAEMON = $(ALLOW_DAEMON) condor_pool@$(TRUST_DOMAIN) condor@$(TRUST_DOMAIN)
+ALLOW_DAEMON = $(ALLOW_DAEMON) {{ condor_allow_daemon_ids }}
 ALLOW_NEGOTIATOR = $(ALLOW_NEGOTIATOR) condor_pool@$(TRUST_DOMAIN) condor@$(TRUST_DOMAIN)
 
 DAEMON_LIST = {{ condor_daemon_list }}

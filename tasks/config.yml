@@ -1,54 +1,60 @@
 ---
-- name: Check Pool password file
-  stat:
-    path: "{{ condor_pool_password_file_path }}"
-  register: stat_result
-- name: Create Dummy Pool Password for compare
-  command: "condor_store_cred -f {{ condor_pool_password_file_path }}.dummy"
-  args:
-    stdin: "{{ condor_pool_password }}"
-  when: stat_result.stat.exists
-- name: Compare dummy and pool password file
-  command: "/bin/diff {{ condor_pool_password_file_path }} {{ condor_pool_password_file_path }}.dummy"
-  register: condor_pool_changed
-  failed_when: condor_pool_changed.rc > 1
-  when: stat_result.stat.exists
-- name: Create Pool Password
-  command: "condor_store_cred -f {{ condor_pool_password_file_path }}"
-  args:
-    stdin: "{{ condor_pool_password }}"
-  when: 
-    - not stat_result.stat.exists or condor_pool_changed.rc != 0
-- name: Check password file's owner and group
-  file:
-    path: "{{ condor_pool_password_file_path }}"
-    owner: root
-    group: root
+- name: Pool password
+  when: condor_manage_secrets
+  block:
+    - name: Check Pool password file
+      stat:
+        path: "{{ condor_pool_password_file_path }}"
+      register: stat_result
+    - name: Create Dummy Pool Password for compare
+      command: "condor_store_cred -f {{ condor_pool_password_file_path }}.dummy"
+      args:
+        stdin: "{{ condor_pool_password }}"
+      when: stat_result.stat.exists
+    - name: Compare dummy and pool password file
+      command: "/bin/diff {{ condor_pool_password_file_path }} {{ condor_pool_password_file_path }}.dummy"
+      register: condor_pool_changed
+      failed_when: condor_pool_changed.rc > 1
+      when: stat_result.stat.exists
+    - name: Create Pool Password
+      command: "condor_store_cred -f {{ condor_pool_password_file_path }}"
+      args:
+        stdin: "{{ condor_pool_password }}"
+      when: 
+        - not stat_result.stat.exists or condor_pool_changed.rc != 0
+    - name: Check password file's owner and group
+      file:
+        path: "{{ condor_pool_password_file_path }}"
+        owner: root
+        group: root
 - name: 01-cluster.conf for htcondor
   template:
     src: 01-cluster.conf.j2
-    dest: /etc/condor/config.d/01-cluster.conf
-    owner: condor
-    group: condor
+    dest: "{{ condor_config_dir }}/01-cluster.conf"
+    owner: "{{ condor_file_owner }}"
+    group: "{{ condor_file_group }}"
     mode: "0644"
   notify: restart condor
 - name: 02-local.conf for htcondor
   template:
     src: 02-local.conf.j2
-    dest: /etc/condor/config.d/02-local.conf
-    owner: condor
-    group: condor
+    dest: "{{ condor_config_dir }}/02-local.conf"
+    owner: "{{ condor_file_owner }}"
+    group: "{{ condor_file_group }}"
     mode: "0644"
   notify: restart condor
-- name: Check Daemon Token is existed,
-  stat:
-    path: "/etc/condor/tokens.d/condor"
-  register: idtoken_result
-- name: Create Daemon Token if the token is not existed.
-  shell: 
-    cmd: "condor_token_create -identity condor@$(condor_config_val TRUST_DOMAIN) > /etc/condor/tokens.d/condor"
-  when: not idtoken_result.stat.exists or idtoken_result.stat.size==0
-- name: Change permission for daemon token
-  file: 
-    path: "/etc/condor/tokens.d/condor"
-    mode: "0600"
+- name: Daemon token
+  when: condor_manage_secrets
+  block:
+    - name: Check Daemon Token is existed,
+      stat:
+        path: "/etc/condor/tokens.d/condor"
+      register: idtoken_result
+    - name: Create Daemon Token if the token is not existed.
+      shell: 
+        cmd: "condor_token_create -identity condor@$(condor_config_val TRUST_DOMAIN) > /etc/condor/tokens.d/condor"
+      when: not idtoken_result.stat.exists or idtoken_result.stat.size==0
+    - name: Change permission for daemon token
+      file: 
+        path: "/etc/condor/tokens.d/condor"
+        mode: "0600"

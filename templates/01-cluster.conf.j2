@@ -1,6 +1,8 @@
 UID_DOMAIN = {{ condor_domain | mandatory }}
+{% if condor_soft_uid_domain %}
 ## Somtimes sssd is not working and test user is rejct to test. To prevent this issuse, set SOFT_UID_DOMAIN to True.
 SOFT_UID_DOMAIN = TRUE
+{% endif %}
 COLLECTOR_NAME = {{ condor_name }}
 FILESYSTEM_DOMAIN = {{ condor_domain }}
 CONDOR_ADMIN = {{ condor_admin }}
@@ -25,6 +27,7 @@ SEC_TOKEN_POOL_SIGNING_KEY_FILE= $(SEC_PASSWORD_DIRECTORY)/POOL
 
 USE_VOMS_ATTRIBUTES = True
 
+{% if condor_startd_config %}
 {% if enable_dynamicslot %}
 NUM_SLOTS = 1
 NUM_SLOTS_TYPE_1 = 1
@@ -65,6 +68,7 @@ SINGULARITY_EXTRA_ARGUMENTS=ifThenElse( isUndefined(TARGET.SingularityExtraArgs)
 
 CGROUP_MEMORY_LIMIT_POLICY = {{ condor_cgroup_policy }}
 CGROUP_IGNORE_CACHE_MEMORY = {{ condor_cgroup_ignore_cache }}
+{% endif %}
 
 {% if condor_common_extra != '' %}
 {{ condor_common_extra }}
